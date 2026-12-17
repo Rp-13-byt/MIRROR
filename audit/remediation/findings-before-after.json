@@ -1,0 +1,11 @@
+{
+  "branch": "fix/mirror-audit-remediation",
+  "base_commit": "9227dbf6300dc9f23c66bb652a509a274218586b",
+  "before_score": 56.94,
+  "after_score": 79.64,
+  "tests_before_release": {"passed": 115, "failed": 1, "total": 116},
+  "tests_after_release": {"passed": 124, "failed": 0, "total": 124},
+  "tests_after_debug": {"passed": 124, "failed": 0, "total": 124},
+  "resolved": ["BUG-003", "BUG-004", "BUG-006", "BUG-007", "BUG-008", "BUG-009", "BUG-010", "BUG-011", "BUG-012", "BUG-015", "BUG-016", "BUG-017"],
+  "partially_resolved_or_blocked": ["BUG-001", "BUG-002", "BUG-005"]
+}

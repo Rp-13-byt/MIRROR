@@ -1,0 +1,27 @@
+{
+  "debug_isolated_script": {
+    "command": "powershell -ExecutionPolicy Bypass -File scripts/test.ps1",
+    "exit_code": 0,
+    "passed": 116,
+    "failed": 0,
+    "skipped": 0,
+    "total": 116
+  },
+  "release_solution": {
+    "command": "dotnet test Mirror.sln -c Release --no-restore --verbosity minimal",
+    "exit_code": 1,
+    "passed": 115,
+    "failed": 1,
+    "skipped": 0,
+    "total": 116,
+    "suites": [
+      {"name": "Mirror.Core.Tests", "passed": 5, "failed": 0, "duration": "7 ms"},
+      {"name": "Mirror.Tracking.Tests", "passed": 14, "failed": 0, "duration": "29 ms"},
+      {"name": "Mirror.Persistence.Tests", "passed": 12, "failed": 0, "duration": "1 s"},
+      {"name": "Mirror.Analytics.Tests", "passed": 24, "failed": 0, "duration": "164 ms"},
+      {"name": "Mirror.Inference.Tests", "passed": 3, "failed": 0, "duration": "4 s"},
+      {"name": "Mirror.AI.Tests", "passed": 27, "failed": 0, "duration": "272 ms"},
+      {"name": "Mirror.Privacy.Tests", "passed": 30, "failed": 1, "duration": "1 s", "failed_tests": ["Mirror.Privacy.Tests.PrivacyEnforcementGateTests.PrivacyAuditService_PassesOnAllMirrorAssemblies"]}
+    ]
+  }
+}

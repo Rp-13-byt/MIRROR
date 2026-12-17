@@ -1,0 +1,16 @@
+{
+  "total_claims": 32,
+  "verified_runtime_execution": 6,
+  "verified_automated_tests": 7,
+  "verified_source_inspection": 2,
+  "partially_verified": 6,
+  "implemented_but_broken": 5,
+  "simulated_or_mocked": 2,
+  "not_implemented": 2,
+  "blocked_by_hardware": 1,
+  "unsupported_or_misleading": 4,
+  "overall_readiness_score": 56.94,
+  "core_desktop_readiness": 76.0,
+  "hackathon_ai_claim_readiness": 27.0,
+  "note": "Counts reflect audit/feature-matrix.csv across 32 tracked claims (NPU-001 counted under both blocked and broken)."
+}

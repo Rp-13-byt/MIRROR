@@ -1,0 +1,33 @@
+claim_id,category,status,severity,evidence_type,summary
+TRACK-001,Tracking,Verified,Info,Source+Tests,SetWinEventHook foreground tracking without window titles or URLs
+TRACK-002,Tracking,Broken,P1,Source,CheckIdleState returns early when Idle and cannot auto-resume to Running
+TRACK-003,Tracking,Partial,P2,Source,SessionBuilder has lock/sleep handlers not subscribed by TrackingCoordinator
+DB-001,Persistence,Verified,Info,Source+Tests+Header,SQLite WAL mode enabled and mirror.db present
+DB-002,Persistence,Misleading,P0,BinaryHeader,mirror.db begins with SQLite format 3 (plaintext not DPAPI encrypted)
+ANALYTICS-001,Analytics,Partial,P2,Source+Tests,FlowStateDetector rule-based >=60m with no category filter
+ANALYTICS-002,Analytics,Verified,Info,Source+Tests,14-day rolling median + sample std dev + Day 7 gate
+ANALYTICS-003,Analytics,Partial,P2,Source+Tests,DigitalRhythmService assigns session by StartUtc only
+ANALYTICS-004,Analytics,Verified,Info,Source+Tests,SessionStructureClassifier uses deterministic rules
+ANALYTICS-005,Analytics,Partial,P1,Source,ThresholdRecalibrator saves +15% but PatternDetector ignores it
+AI-001,BehavioralAI,Verified,Info,LiveExecution,FP32 (20.8KB) and QDQ INT8 (13.9KB, 7 Q + 15 DQ nodes) execute cleanly
+AI-002,BehavioralAI,Misleading,P3,LiveExecution,Docs say [1 4] / activity_sequence / 180KB vs actual [1 5] / behavioral_sequence / 20.8KB
+AI-003,BehavioralAI,Partial,P2,Source,Trained on linearly separable synthetic uniform data only
+NPU-001,NPU,BlockedAndBroken,P0,Source+Env,No QNN pkg/DLLs + wrong EP string + no Snapdragon hardware
+NPU-002,NPU,Broken,P1,Source,No DirectML NuGet package or DirectML.dll
+NPU-003,NPU,Verified,Info,LiveExecution+Tests,CPU ONNX Runtime fallback executes cleanly
+NPU-004,NPU,NotImplemented,P0,Source,Zero qai_hub imports across ml/qualcomm scripts
+LLM-001,LocalLLM,Simulated,P0,Source,No LLM pkgs/weights; Task.Delay(40) stub + deterministic template
+LLM-002,LocalLLM,Partial,P1,Source,Flat regex number HashSet with <=1 discrepancy loophole
+LLM-003,LocalLLM,Verified,Info,Source+Tests,Regex clinical term guard works for listed terms
+LLM-004,LocalLLM,Simulated,P1,Source,LocalLlmService discards built RAG prompt and returns template
+PRIVACY-001,Privacy,Verified,Info,StaticScan,Zero HTTP/socket/title/keystroke APIs in src
+PRIVACY-002,Privacy,Broken,P1,ReleaseTest,PrivacyAuditService fails on ClassifiedSessionBlock.Title in Release
+PRIVACY-003,Privacy,Broken,P1,Source,PurgeAllDataAsync skips 8 tables; DeleteTodayDataAsync inverted
+SECURITY-001,Security,Partial,P2,Source+Tests,AES-256-GCM wallet real; partial restore lacks transaction
+UI-001,UI,Misleading,P1,Source,DiagnosticsViewModel hardcodes 140mW/Qwen2.5/0 sockets + missing DispatcherQueue
+VOICE-001,Voice,Verified,Info,Source+HostVoices,System.Speech local voices (David, Zira) present
+REPORT-001,Reporting,Verified,Info,Tests,QuestPDF 2026.9.0 local weekly PDF generation passes tests
+PLATFORM-001,Platform,NotImplemented,P2,Source,NotificationManager is Debug.WriteLine stub; tray has no Shell_NotifyIcon
+PERF-001,Benchmarks,Misleading,P0,LiveExecution,Claimed 18.7ms CPU vs measured 0.025-0.028ms; no raw NPU/power logs
+TEST-001,Tests,Broken,P1,TestRun,Debug isolated 116/116 vs Release solution 115/116 (1 FAIL)
+DEPLOY-001,Deployment,Broken,P2,Source,Hardcoded D:\MIRROR paths and package-arm64 --self-contained false

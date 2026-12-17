@@ -1,0 +1,3 @@
+model,provider,hardware,runtime,p50_ms,p95_ms,qps,status
+mirror_pattern_v1.onnx,CPUExecutionProvider,Intel Pentium Gold G7400 (x64),onnxruntime 1.29.0,0.0249,0.0383,35583.4,Verified
+mirror_pattern_v1.qdq.onnx,CPUExecutionProvider,Intel Pentium Gold G7400 (x64),onnxruntime 1.29.0,0.0284,0.0388,31658.2,Verified

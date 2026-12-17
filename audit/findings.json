@@ -1,0 +1,24 @@
+{
+  "repository": "https://github.com/Rp-13-byt/MIRROR",
+  "commit": "9227dbf6300dc9f23c66bb652a509a274218586b",
+  "audit_date": "2026-12-16",
+  "findings": [
+    {"id": "BUG-001", "severity": "P0", "title": "Ask Mirror LLM is deterministic template + Task.Delay(40) stub", "file": "src/Mirror.LLM/Copilot/AiHubModelRuntime.cs:74-81"},
+    {"id": "BUG-002", "severity": "P0", "title": "QNN and DirectML EPs not packaged and use wrong EP names", "file": "src/Mirror.Inference/Mirror.Inference.csproj"},
+    {"id": "BUG-003", "severity": "P0", "title": "SQLite database is plaintext, not DPAPI encrypted", "file": "src/Mirror.Persistence/SqliteConnectionFactory.cs"},
+    {"id": "BUG-004", "severity": "P0", "title": "Published NPU/CPU/power/LLM benchmarks unsubstantiated and contradicted", "file": "README.md:124-135"},
+    {"id": "BUG-005", "severity": "P0", "title": "Qualcomm AI Hub (qai_hub) unused in ml/qualcomm scripts", "file": "ml/qualcomm/discover_model.py"},
+    {"id": "BUG-006", "severity": "P1", "title": "PrivacyAuditService test fails in Release due to ClassifiedSessionBlock.Title", "file": "src/Mirror.Analytics/SessionStructureClassifier.cs:18"},
+    {"id": "BUG-007", "severity": "P1", "title": "DeleteTodayDataAsync calls PruneOlderThanAsync(Today) (inverted)", "file": "src/Mirror.App/ViewModels/PrivacyViewModel.cs:196"},
+    {"id": "BUG-008", "severity": "P1", "title": "TrackingCoordinator.CheckIdleState stuck in Idle state", "file": "src/Mirror.Tracking/TrackingCoordinator.cs:267"},
+    {"id": "BUG-009", "severity": "P1", "title": "PurgeAllDataAsync skips 8 tables and WAL checkpoint", "file": "src/Mirror.Persistence/MirrorRepository.cs:462-490"},
+    {"id": "BUG-010", "severity": "P1", "title": "Recalibrated thresholds (+15%) never read by PatternDetector", "file": "src/Mirror.Analytics/PatternDetector.cs"},
+    {"id": "BUG-011", "severity": "P1", "title": "CopilotFactChecker allows swapped metrics and <=1 unmatched number", "file": "src/Mirror.LLM/Copilot/CopilotFactChecker.cs:63"},
+    {"id": "BUG-012", "severity": "P1", "title": "DiagnosticsViewModel missing DispatcherQueue and hardcodes 140mW/Qwen2.5", "file": "src/Mirror.App/ViewModels/DiagnosticsViewModel.cs:102-144"},
+    {"id": "BUG-013", "severity": "P2", "title": "WalletService.ImportWalletAsync partial restore without transaction", "file": "src/Mirror.Security/WalletService.cs:100-181"},
+    {"id": "BUG-014", "severity": "P2", "title": "FlowStateDetector ignores category filter; DigitalRhythmService no cross-boundary split", "file": "src/Mirror.Analytics/FlowStateDetector.cs"},
+    {"id": "BUG-015", "severity": "P2", "title": "High-severity transitive NuGet vulnerabilities (SQLitePCLRaw 2.1.6, System.Text.Json 8.0.0)", "file": "src/Mirror.Persistence/Mirror.Persistence.csproj"},
+    {"id": "BUG-016", "severity": "P2", "title": "Hardcoded D:\\MIRROR paths and package-arm64 --self-contained false", "file": "scripts/package-arm64.ps1:32"},
+    {"id": "BUG-017", "severity": "P3", "title": "Stale model_metadata.json, missing TECHNICAL_HIGHLIGHTS.md, stub notifications/tray", "file": "ml/qualcomm/model_metadata.json"}
+  ]
+}

@@ -16,21 +16,50 @@ public class CopilotFactChecker
     {
         var discrepancies = new List<string>();
 
-        // Collect all verified numeric values from context
+        // Collect all verified numeric values from context & structured facts
         var allowedNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             context.ActiveHours.ToString("F1"),
             context.ActiveHours.ToString("F0"),
             Math.Round(context.ActiveHours).ToString(),
+            Math.Round(context.ActiveSeconds / 60.0).ToString("F0"),
             context.IdleHours.ToString("F1"),
             context.IdleHours.ToString("F0"),
+            Math.Round(context.IdleSeconds / 60.0).ToString("F0"),
             context.SwitchCount.ToString(),
             context.SessionCount.ToString(),
             context.UniqueAppCount.ToString(),
             context.LongestSessionMinutes.ToString("F0"),
             Math.Round(context.LongestSessionMinutes).ToString(),
-            context.LateNightHours.ToString("F1")
+            context.LongestFocusMinutes.ToString("F0"),
+            context.LateNightHours.ToString("F1"),
+            Math.Round(context.LateNightSeconds / 60.0).ToString("F0"),
+            context.LateNightSessionCount.ToString(),
+            context.TargetAppMinutes.ToString("F0"),
+            context.TargetCategoryMinutes.ToString("F0"),
+            Math.Round(context.ComparisonActiveSeconds / 60.0).ToString("F0"),
+            Math.Round(context.ComparisonActiveSeconds / 3600.0, 1).ToString("F1"),
+            context.ComparisonSessionCount.ToString(),
+            context.ComparisonSwitchCount.ToString(),
+            context.BaselineSampleDays.ToString()
         };
+
+        foreach (var fact in context.StructuredFacts)
+        {
+            if (fact.NumericValue.HasValue)
+            {
+                decimal val = fact.NumericValue.Value;
+                allowedNumbers.Add(val.ToString("0.#"));
+                allowedNumbers.Add(Math.Round(val).ToString("0"));
+                if (string.Equals(fact.Unit, "minutes", StringComparison.OrdinalIgnoreCase))
+                {
+                    // Support equivalent hour conversions (e.g. 120 minutes = 2 hours)
+                    allowedNumbers.Add((val / 60m).ToString("0.#"));
+                    allowedNumbers.Add(Math.Floor(val / 60m).ToString("0"));
+                    allowedNumbers.Add((val % 60m).ToString("0"));
+                }
+            }
+        }
 
         foreach (var app in context.TopApps)
         {
@@ -58,10 +87,45 @@ public class CopilotFactChecker
             }
         }
 
+        // Check metric-to-value binding for top categories and apps to catch swapped metrics
+        // Example: Development = 120m, Communication = 60m -> reject "120 minutes communicating"
+        foreach (var entity in context.TopCategories)
+        {
+            CheckEntityMinuteBinding(generatedText, entity.CategoryName, entity.ActiveMinutes, "category", discrepancies);
+        }
+        foreach (var entity in context.TopApps)
+        {
+            CheckEntityMinuteBinding(generatedText, entity.DisplayName, entity.ActiveMinutes, "app", discrepancies);
+        }
+
         return new FactCheckResult
         {
-            IsFactuallySound = discrepancies.Count <= 1, // Allow 1 margin for formatting / rounding variations
+            IsFactuallySound = discrepancies.Count == 0,
             Discrepancies = discrepancies
         };
+    }
+
+    private static void CheckEntityMinuteBinding(
+        string generatedText,
+        string entityName,
+        double activeMinutes,
+        string kind,
+        List<string> discrepancies)
+    {
+        if (string.IsNullOrWhiteSpace(entityName)) return;
+        string expectedMin = activeMinutes.ToString("F0");
+        string escapedName = Regex.Escape(entityName);
+        var nearbyMatch = Regex.Match(
+            generatedText,
+            $@"\b(?<num>\d+(\.\d+)?)\s*(?:m|min|mins|minute|minutes)\b[^.;,\n]{{0,24}}\b{escapedName}\b",
+            RegexOptions.IgnoreCase);
+        if (nearbyMatch.Success)
+        {
+            string claimed = nearbyMatch.Groups["num"].Value;
+            if (!string.Equals(claimed, expectedMin, StringComparison.OrdinalIgnoreCase))
+            {
+                discrepancies.Add($"Metric binding mismatch for {kind} '{entityName}': claimed {claimed} minutes, verified fact is {expectedMin} minutes.");
+            }
+        }
     }
 }

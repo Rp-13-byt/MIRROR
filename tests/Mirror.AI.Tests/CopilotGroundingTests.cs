@@ -81,4 +81,50 @@ public class CopilotGroundingTests
         Assert.Contains("3.0 hours", valResult.SanitizedOutput);
         Assert.Contains("15 application transitions", valResult.SanitizedOutput);
     }
+
+    [Fact]
+    public void FactChecker_RejectsSwappedMetric_EvenWhenNumberExistsInContext()
+    {
+        var context = new MirrorCopilotContext
+        {
+            DateOrRangeLabel = "Today",
+            ActiveHours = 3.0,
+            SwitchCount = 10,
+            SessionCount = 3,
+            UniqueAppCount = 2,
+            TopCategories = new[]
+            {
+                new CategoryUsageSummary("Development", 120, 67),
+                new CategoryUsageSummary("Communication", 60, 33)
+            }
+        };
+
+        var checker = new CopilotFactChecker();
+        string swapped = "You spent 120 minutes in Communication today.";
+        var result = checker.Verify(swapped, context);
+
+        Assert.False(result.IsFactuallySound);
+        Assert.Contains(result.Discrepancies, d => d.Contains("Communication", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task AiHubModelRuntime_WithoutWeights_TruthfullyReportsDeterministicFallback()
+    {
+        var runtime = new AiHubModelRuntime(null);
+        Assert.False(runtime.IsModelAvailable);
+        Assert.Equal(LocalLlmStatus.DeterministicFallback, runtime.CurrentStatus);
+
+        var res = await runtime.GenerateAsync("Summarize today", new MirrorCopilotContext
+        {
+            DateOrRangeLabel = "Today",
+            ActiveHours = 2.0,
+            SessionCount = 2,
+            SwitchCount = 5,
+            PeakRhythmPeriod = "Morning",
+            BaselineComparison = "Within normal range"
+        });
+
+        Assert.True(res.IsDeterministicEngine);
+        Assert.Equal(LocalLlmStatus.DeterministicFallback, res.LlmStatus);
+    }
 }

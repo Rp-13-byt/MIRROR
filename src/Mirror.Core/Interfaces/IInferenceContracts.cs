@@ -18,6 +18,7 @@ public interface IInferenceBackendManager : IAsyncDisposable
     string ActiveBackendName { get; }
     bool IsInitialized { get; }
     string? FallbackReason { get; }
+    event EventHandler? InitializationCompleted;
     double WarmupLatencyMs { get; }
     double SteadyStateP50Ms { get; }
     double SteadyStateP95Ms { get; }

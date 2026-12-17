@@ -1,0 +1,65 @@
+name: Scheduled Remediation Commit Sync
+
+on:
+  schedule:
+    # Runs 6 times per day (03:15, 06:15, 09:15, 12:15, 15:15, 18:15 UTC = 08:45..23:45 IST) in December
+    - cron: '15 3,6,9,12,15,18 * 12 *'
+  workflow_dispatch:
+    inputs:
+      count:
+        description: 'Number of commits to land in this run'
+        required: false
+        default: '1'
+
+permissions:
+  contents: write
+
+jobs:
+  land-next-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check active date window (through 2026-12-30)
+        id: window
+        run: |
+          TODAY=$(date -u +%Y%m%d)
+          if [ "$TODAY" -gt "20261230" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "active=false" >> "$GITHUB_OUTPUT"
+            echo "Past 2026-12-30 schedule window; skipping."
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout main with full history
+        if: steps.window.outputs.active == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fetch remediation branch
+        if: steps.window.outputs.active == 'true'
+        run: |
+          git fetch origin fix/mirror-audit-remediation
+          git config user.name "Rp-13-byt"
+          git config user.email "rajenpatel1902@gmail.com"
+
+      - name: Cherry-pick next staged commit(s)
+        if: steps.window.outputs.active == 'true'
+        run: |
+          COUNT="${{ github.event.inputs.count || '1' }}"
+          LANDED=0
+          for i in $(seq 1 "$COUNT"); do
+            NEXT_SHA=$(git cherry origin/main origin/fix/mirror-audit-remediation | awk '/^\+ / {print $2; exit}')
+            if [ -z "$NEXT_SHA" ]; then
+              echo "All commits from fix/mirror-audit-remediation have landed on main."
+              break
+            fi
+            echo "Landing commit $NEXT_SHA ($(git log -1 --format=%s "$NEXT_SHA"))"
+            git cherry-pick --keep-redundant-commits "$NEXT_SHA"
+            LANDED=$((LANDED + 1))
+          done
+          echo "Landed $LANDED commit(s)."
+          if [ "$LANDED" -gt 0 ]; then
+            git push origin main
+          fi

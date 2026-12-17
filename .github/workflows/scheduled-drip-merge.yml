@@ -1,4 +1,4 @@
-name: Scheduled Remediation Commit Sync
+﻿name: Scheduled Remediation Commit Sync
 
 on:
   schedule:
@@ -56,7 +56,7 @@ jobs:
               break
             fi
             echo "Landing commit $NEXT_SHA ($(git log -1 --format=%s "$NEXT_SHA"))"
-            git cherry-pick --keep-redundant-commits "$NEXT_SHA"
+            git cherry-pick --keep-redundant-commits -X theirs "$NEXT_SHA"
             LANDED=$((LANDED + 1))
           done
           echo "Landed $LANDED commit(s)."

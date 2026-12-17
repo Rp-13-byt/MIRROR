@@ -1,59 +1,76 @@
 {
+  "generated_utc": "2026-12-16T07:59:40.659409+00:00",
   "qualcomm_ai_hub": {
-    "hub_version": "0.19.0",
-    "target_runtime": "ONNX Runtime with QNN EP (v2.28+)",
-    "target_hardware": "Qualcomm Snapdragon X Elite / Hexagon NPU (45 TOPS)",
-    "compatible_hardware": [
-      "Snapdragon X Elite (X1E-84-100 / X1E-80-100 / X1E-78-100)",
-      "Snapdragon X Plus (X1P-64-100)",
-      "Snapdragon 8cx Gen 3",
-      "x86_64 CPU Fallback",
-      "DirectML GPU Fallback"
-    ]
+    "sdk_package": "qai-hub",
+    "remote_compilation_status": "Pending API token and Snapdragon target verification",
+    "target_hardware": "Qualcomm Snapdragon X Elite / Hexagon NPU (ARM64)"
   },
   "models": {
-    "behavioral_classifier": {
-      "model_id": "mirror_pattern_v1",
-      "model_type": "sequence_classifier",
-      "description": "Continuous 60-minute window activity classifier detecting fragmentation, switching bursts, and sustained focus",
-      "framework": "PyTorch / ONNX",
-      "input_shape": [1, 60, 10],
-      "input_name": "activity_sequence",
-      "output_shape": [1, 4],
-      "output_name": "pattern_probabilities",
-      "quantization": "INT8 QDQ (QuantizeLinear / DequantizeLinear)",
-      "precision": "INT8 / FP32 fallback",
-      "onnx_file": "ml/models/mirror_pattern_v1.onnx",
-      "qdq_onnx_file": "ml/models/mirror_pattern_v1.qdq.onnx",
-      "performance_targets": {
-        "npu_latency_p50_ms": 1.4,
-        "npu_latency_p95_ms": 2.1,
-        "cpu_latency_p50_ms": 18.7,
-        "power_npu_mw": 140,
-        "power_cpu_mw": 2800,
-        "npu_efficiency_gain": "13.3x latency, 20x power efficiency"
-      }
+    "behavioral_classifier_fp32": {
+      "file": "ml/models/mirror_pattern_v1.onnx",
+      "size_bytes": 20780,
+      "sha256": "9139618ba7a86598811c96d027e537746f62a63cc22431b811c075aca2f4a5a2",
+      "opset": [
+        17
+      ],
+      "input_name": "behavioral_sequence",
+      "input_shape": [
+        1,
+        60,
+        10
+      ],
+      "output_name": "pattern_logits",
+      "output_shape": [
+        1,
+        5
+      ],
+      "quantize_linear_nodes": 0,
+      "dequantize_linear_nodes": 0,
+      "total_nodes": 11,
+      "architecture": "1D-CNN (Conv1d 10->32->32 + AdaptiveAvgPool1d + Linear 32->16->5)",
+      "classes": [
+        "NORMAL",
+        "HIGH_SWITCHING",
+        "EXTENDED_SESSION",
+        "RAPID_REOPEN",
+        "LATE_NIGHT_OR_SCROLL_LIKE"
+      ],
+      "training_provenance": "Synthetic uniform-random dataset (ml/generate_dataset.py); real-world generalization unverified"
     },
-    "mirror_copilot": {
-      "model_id": "qwen2.5-0.5b-instruct",
-      "model_family": "Qwen2.5",
-      "parameter_count": "490M",
-      "hub_source": "Qualcomm AI Hub Model Zoo / HuggingFace",
-      "description": "Grounded natural language interface for local activity facts, summaries, and trend explanations",
-      "quantization": "INT4 block-quantized weights with FP16 activations (optimized for Hexagon NPU)",
-      "context_window_tokens": 1024,
-      "max_generated_tokens": 128,
-      "temperature": 0.1,
-      "top_p": 0.9,
-      "presence_penalty": 0.0,
-      "grounding_strictness": "Absolute deterministic fact-grounded. Refuses speculative or clinical prompts.",
-      "performance_targets": {
-        "npu_ttft_ms": 68,
-        "npu_generation_tps": 42.5,
-        "cpu_ttft_ms": 340,
-        "cpu_generation_tps": 11.2,
-        "npu_efficiency_gain": "5.0x TTFT, 3.8x throughput"
-      }
+    "behavioral_classifier_qdq": {
+      "file": "ml/models/mirror_pattern_v1.qdq.onnx",
+      "size_bytes": 13867,
+      "sha256": "a7d530747f854d1b75201be55d6a1edf41be18e871446d454dd01dc97d55132b",
+      "opset": [
+        17
+      ],
+      "input_name": "behavioral_sequence",
+      "input_shape": [
+        1,
+        60,
+        10
+      ],
+      "output_name": "pattern_logits",
+      "output_shape": [
+        1,
+        5
+      ],
+      "quantize_linear_nodes": 7,
+      "dequantize_linear_nodes": 15,
+      "total_nodes": 30,
+      "architecture": "1D-CNN Static INT8 QDQ",
+      "classes": [
+        "NORMAL",
+        "HIGH_SWITCHING",
+        "EXTENDED_SESSION",
+        "RAPID_REOPEN",
+        "LATE_NIGHT_OR_SCROLL_LIKE"
+      ],
+      "quantization": "INT8 QDQ (QuantizeLinear / DequantizeLinear)"
+    },
+    "local_llm_copilot": {
+      "status": "Not bundled (deterministic grounded fallback active)",
+      "runtime_seam": "IAiHubModelRuntime"
     }
   }
 }

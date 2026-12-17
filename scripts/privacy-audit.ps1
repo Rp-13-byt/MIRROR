@@ -12,7 +12,8 @@ Write-Host "====================================================" -ForegroundCol
 Write-Host "  MIRROR PRIVACY & OFFLINE ARCHITECTURE AUDIT" -ForegroundColor Cyan
 Write-Host "====================================================" -ForegroundColor Cyan
 
-$srcDir = "D:\MIRROR\src"
+$rootDir = Split-Path -Parent $PSScriptRoot
+$srcDir = Join-Path $rootDir "src"
 $violations = @()
 
 # 1. Check for Forbidden Win32 Surveillance APIs
@@ -76,7 +77,7 @@ foreach ($file in $csFiles) {
 
 # 3. Check SQLite Schema Migrations for Content-Leaking Columns
 Write-Host "[3/4] Auditing SQLite schema definitions..." -ForegroundColor Yellow
-$migratorPath = "D:\MIRROR\src\Mirror.Persistence\DatabaseMigrator.cs"
+$migratorPath = Join-Path $srcDir "Mirror.Persistence\DatabaseMigrator.cs"
 if (Test-Path $migratorPath) {
     $sqlContent = Get-Content $migratorPath -Raw
     $forbiddenSql = @("window_title", "title TEXT", "url TEXT", "keystroke", "clipboard", "screenshot", "buffer")
@@ -89,7 +90,7 @@ if (Test-Path $migratorPath) {
 
 # 4. Check Explanation Vocabulary for Clinical / Diagnostic Terms
 Write-Host "[4/4] Auditing behavioral copy for non-clinical compliance..." -ForegroundColor Yellow
-$explPath = "D:\MIRROR\src\Mirror.Analytics\PatternExplanationBuilder.cs"
+$explPath = Join-Path $srcDir "Mirror.Analytics\PatternExplanationBuilder.cs"
 if (Test-Path $explPath) {
     $explContent = Get-Content $explPath -Raw
     $forbiddenTerms = @("addiction", "addicted", "disorder", "adhd", "burnout", "depression", "anxiety", "illness", "pathology", "treatment", "therapy")

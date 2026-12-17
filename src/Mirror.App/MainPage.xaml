@@ -34,7 +34,7 @@
                     <Border x:Name="DemoBadge" Background="#20FFB900" BorderBrush="#44FFB900" BorderThickness="1" CornerRadius="12" Padding="8,4">
                         <TextBlock Text="DEMO MODE ACTIVE" FontSize="10" FontWeight="Bold" Foreground="#D88F00" />
                     </Border>
-                    <ToggleSwitch x:Name="ToggleDemoSwitch" OffContent="Live Tracking" OnContent="Demo Mode" Toggled="OnDemoToggled" VerticalAlignment="Center" />
+                    <ToggleSwitch x:Name="ToggleDemoSwitch" OffContent="Live Data" OnContent="Demo Data" Toggled="OnDemoToggled" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

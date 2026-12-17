@@ -18,31 +18,65 @@ public class PatternDetector : IPatternDetector
         IReadOnlyList<AppSwitchEvent> recentSwitches,
         UserSettings settings,
         UserBaseline? baseline,
-        DateTime evaluationTimeUtc)
+        DateTime evaluationTimeUtc,
+        IReadOnlyDictionary<string, double>? recalibratedThresholds = null)
     {
+        var effectiveSettings = ApplyRecalibratedThresholds(settings, recalibratedThresholds);
         var detected = new List<PatternEvent>();
 
         // 1. Pattern A: High app-switching burst
-        var highSwitchEvent = CheckHighSwitchingBurst(recentSwitches, settings, evaluationTimeUtc);
+        var highSwitchEvent = CheckHighSwitchingBurst(recentSwitches, effectiveSettings, evaluationTimeUtc);
         if (highSwitchEvent != null) detected.Add(highSwitchEvent);
 
         // 2. Pattern B: Extended single-app session
-        var extendedSessionEvent = CheckExtendedSingleAppSession(recentSessions, settings, evaluationTimeUtc);
+        var extendedSessionEvent = CheckExtendedSingleAppSession(recentSessions, effectiveSettings, evaluationTimeUtc);
         if (extendedSessionEvent != null) detected.Add(extendedSessionEvent);
 
         // 3. Pattern C: Late-night usage spike
-        var lateNightEvent = CheckLateNightSpike(recentSessions, settings, baseline, evaluationTimeUtc);
+        var lateNightEvent = CheckLateNightSpike(recentSessions, effectiveSettings, baseline, evaluationTimeUtc, recalibratedThresholds);
         if (lateNightEvent != null) detected.Add(lateNightEvent);
 
         // 4. Pattern D: Rapid reopen pattern
-        var rapidReopenEvent = CheckRapidReopen(recentSwitches, settings, evaluationTimeUtc);
+        var rapidReopenEvent = CheckRapidReopen(recentSwitches, effectiveSettings, evaluationTimeUtc);
         if (rapidReopenEvent != null) detected.Add(rapidReopenEvent);
 
         // 5. Composite Scroll-Like Pattern
-        var compositeEvent = CheckCompositeScrollLike(recentSessions, recentSwitches, settings, evaluationTimeUtc);
+        var compositeEvent = CheckCompositeScrollLike(recentSessions, recentSwitches, effectiveSettings, evaluationTimeUtc);
         if (compositeEvent != null) detected.Add(compositeEvent);
 
         return detected;
+    }
+
+    private static UserSettings ApplyRecalibratedThresholds(
+        UserSettings settings,
+        IReadOnlyDictionary<string, double>? recalibrated)
+    {
+        if (recalibrated == null || recalibrated.Count == 0) return settings;
+
+        int highSwitch = settings.HighSwitchThreshold;
+        if (recalibrated.TryGetValue(ThresholdRecalibrator.GetThresholdKey(BehavioralPatternType.HighSwitchingBurst), out double hsVal))
+        {
+            highSwitch = Math.Clamp((int)Math.Ceiling(hsVal), 3, 100);
+        }
+
+        int extMin = settings.ExtendedSessionMinutes;
+        if (recalibrated.TryGetValue(ThresholdRecalibrator.GetThresholdKey(BehavioralPatternType.ExtendedSingleAppSession), out double extVal))
+        {
+            extMin = Math.Clamp((int)Math.Ceiling(extVal), 15, 240);
+        }
+
+        int rapidReopen = settings.RapidReopenThreshold;
+        if (recalibrated.TryGetValue(ThresholdRecalibrator.GetThresholdKey(BehavioralPatternType.RapidReopenPattern), out double rrVal))
+        {
+            rapidReopen = Math.Clamp((int)Math.Ceiling(rrVal), 2, 30);
+        }
+
+        return settings with
+        {
+            HighSwitchThreshold = highSwitch,
+            ExtendedSessionMinutes = extMin,
+            RapidReopenThreshold = rapidReopen
+        };
     }
 
     private PatternEvent? CheckHighSwitchingBurst(
@@ -131,7 +165,8 @@ public class PatternDetector : IPatternDetector
         IReadOnlyList<ActivitySession> sessions,
         UserSettings settings,
         UserBaseline? baseline,
-        DateTime evaluationTimeUtc)
+        DateTime evaluationTimeUtc,
+        IReadOnlyDictionary<string, double>? recalibratedThresholds = null)
     {
         DateTime localNow = evaluationTimeUtc.ToLocalTime();
         bool isCurrentlyLateNight = localNow.Hour >= settings.LateNightStartHour || localNow.Hour < settings.LateNightEndHour;
@@ -150,7 +185,14 @@ public class PatternDetector : IPatternDetector
             ? (baseline.MedianLateNightActiveSeconds / 60.0)
             : 20.0;
 
-        if (lateNightActiveMinutes >= 45.0 && lateNightActiveMinutes > (baselineMinutes * 1.5))
+        double minThresholdMinutes = 45.0;
+        if (recalibratedThresholds != null &&
+            recalibratedThresholds.TryGetValue(ThresholdRecalibrator.GetThresholdKey(BehavioralPatternType.LateNightUsageSpike), out double lnVal))
+        {
+            minThresholdMinutes = Math.Clamp(lnVal, 20.0, 180.0);
+        }
+
+        if (lateNightActiveMinutes >= minThresholdMinutes && lateNightActiveMinutes > (baselineMinutes * 1.5))
         {
             string explanation = _explanationBuilder.BuildExplanation(
                 BehavioralPatternType.LateNightUsageSpike,

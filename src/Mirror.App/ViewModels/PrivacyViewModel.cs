@@ -192,9 +192,14 @@ public sealed partial class PrivacyViewModel : ObservableObject
     {
         try
         {
-            DateTime start = DateTime.Today.ToUniversalTime();
-            await _repository.PruneOlderThanAsync(start);
-            StatusMessage = "Today's tracking and analytics records were permanently deleted.";
+            var localToday = DateTimeOffset.Now.Date;
+            var tz = TimeZoneInfo.Local;
+            var startInclusive = new DateTimeOffset(localToday, tz.GetUtcOffset(localToday));
+            var localTomorrow = localToday.AddDays(1);
+            var endExclusive = new DateTimeOffset(localTomorrow, tz.GetUtcOffset(localTomorrow));
+
+            long deleted = await _repository.DeleteActivityRangeAsync(startInclusive, endExclusive);
+            StatusMessage = $"Today's tracking and analytics records were permanently deleted ({deleted} rows removed; prior days preserved).";
             IsActionSuccessful = true;
             await RefreshDataInventoryAsync();
         }
@@ -217,10 +222,16 @@ public sealed partial class PrivacyViewModel : ObservableObject
             await RefreshDataInventoryAsync();
             bool postCheckHealthy = await _repository.CheckDatabaseIntegrityAsync();
 
-            StatusMessage = postCheckHealthy && TotalRecordCount == 0
-                ? "Nuclear purge verified: 0 records remaining. SQLite database vacuumed and verified healthy."
-                : "Nuclear purge executed.";
-            IsActionSuccessful = true;
+            if (postCheckHealthy && TotalRecordCount == 0)
+            {
+                StatusMessage = "Privacy purge verified: 0 activity records remaining. SQLite database vacuumed, WAL checkpointed, and verified healthy.";
+                IsActionSuccessful = true;
+            }
+            else
+            {
+                StatusMessage = $"Privacy purge incomplete: {TotalRecordCount} record(s) remain or integrity check failed.";
+                IsActionSuccessful = false;
+            }
         }
         catch (Exception ex)
         {

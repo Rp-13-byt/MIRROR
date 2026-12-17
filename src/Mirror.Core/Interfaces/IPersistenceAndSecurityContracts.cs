@@ -29,6 +29,7 @@ public interface IMirrorRepository
     Task SaveCategoryOverrideAsync(string appKey, string category, CancellationToken ct = default);
 
     Task<long> PruneOlderThanAsync(DateTime thresholdUtc, CancellationToken ct = default);
+    Task<long> DeleteActivityRangeAsync(DateTimeOffset startInclusive, DateTimeOffset endExclusive, CancellationToken ct = default);
     Task PurgeAllDataAsync(CancellationToken ct = default);
     Task<long> GetDatabaseSizeBytesAsync(CancellationToken ct = default);
 

@@ -24,8 +24,30 @@ public class PrivacyAuditService
         var violations = new List<string>();
         int checkedRules = 0;
 
-        assembliesToScan ??= AppDomain.CurrentDomain.GetAssemblies()
-            .Where(a => a.FullName != null && a.FullName.StartsWith("Mirror.") && !a.FullName.Contains(".Tests"));
+        if (assembliesToScan == null)
+        {
+            var baseDir = AppContext.BaseDirectory;
+            if (Directory.Exists(baseDir))
+            {
+                foreach (var dll in Directory.GetFiles(baseDir, "Mirror.*.dll"))
+                {
+                    var fileName = Path.GetFileNameWithoutExtension(dll);
+                    if (fileName.Contains(".Tests", StringComparison.OrdinalIgnoreCase)) continue;
+                    try
+                    {
+                        Assembly.LoadFrom(dll);
+                    }
+                    catch
+                    {
+                        // Ignore load failures for platform-specific/unreferenced assemblies
+                    }
+                }
+            }
+
+            assembliesToScan = AppDomain.CurrentDomain.GetAssemblies()
+                .Where(a => a.FullName != null && a.FullName.StartsWith("Mirror.", StringComparison.OrdinalIgnoreCase) && !a.FullName.Contains(".Tests", StringComparison.OrdinalIgnoreCase))
+                .DistinctBy(a => a.GetName().Name);
+        }
 
         foreach (var assembly in assembliesToScan)
         {

@@ -104,6 +104,7 @@ public class BaselineAnalyzerTests
         public Task<IReadOnlyDictionary<string, string>> GetCategoryOverridesAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyDictionary<string, string>>(new Dictionary<string, string>());
         public Task SaveCategoryOverrideAsync(string appKey, string category, CancellationToken ct = default) => Task.CompletedTask;
         public Task<long> PruneOlderThanAsync(DateTime thresholdUtc, CancellationToken ct = default) => Task.FromResult(0L);
+        public Task<long> DeleteActivityRangeAsync(DateTimeOffset startInclusive, DateTimeOffset endExclusive, CancellationToken ct = default) => Task.FromResult(0L);
         public Task PurgeAllDataAsync(CancellationToken ct = default) => Task.CompletedTask;
         public Task<long> GetDatabaseSizeBytesAsync(CancellationToken ct = default) => Task.FromResult(0L);
 

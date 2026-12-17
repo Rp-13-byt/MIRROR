@@ -9,9 +9,10 @@ namespace Mirror.Inference;
 public class DirectMlInferenceBackend : IInferenceBackend
 {
     private InferenceSession? _session;
-    public string Name => "DirectML (GPU/NPU Fallback)";
+    public string Name => "DirectML (GPU)";
     public InferenceBackendKind Kind => InferenceBackendKind.DirectMl;
     public bool IsAvailable { get; private set; }
+    public string? LastError { get; private set; }
 
     public Task<bool> InitializeAsync(string modelPath, CancellationToken ct = default)
     {
@@ -19,13 +20,17 @@ public class DirectMlInferenceBackend : IInferenceBackend
         {
             if (!File.Exists(modelPath))
             {
+                LastError = $"Model file not found: {modelPath}";
                 IsAvailable = false;
                 return Task.FromResult(false);
             }
 
-            var options = new SessionOptions();
-            // Try DirectML provider
-            options.AppendExecutionProvider("DmlExecutionProvider");
+            var options = new SessionOptions
+            {
+                EnableMemoryPattern = false,
+                ExecutionMode = ExecutionMode.ORT_SEQUENTIAL
+            };
+            options.AppendExecutionProvider_DML(0);
 
             _session = new InferenceSession(modelPath, options);
 
@@ -40,10 +45,12 @@ public class DirectMlInferenceBackend : IInferenceBackend
             var output = results.First().AsTensor<float>();
 
             IsAvailable = output != null && output.Length == 5;
+            LastError = IsAvailable ? null : "DirectML warm-up output length mismatch.";
             return Task.FromResult(IsAvailable);
         }
-        catch
+        catch (Exception ex)
         {
+            LastError = ex.Message;
             _session?.Dispose();
             _session = null;
             IsAvailable = false;

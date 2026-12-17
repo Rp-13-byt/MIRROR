@@ -40,7 +40,8 @@ public interface IPatternDetector
         IReadOnlyList<AppSwitchEvent> recentSwitches,
         UserSettings settings,
         UserBaseline? baseline,
-        DateTime evaluationTimeUtc);
+        DateTime evaluationTimeUtc,
+        IReadOnlyDictionary<string, double>? recalibratedThresholds = null);
 }
 
 public interface IPatternExplanationBuilder

@@ -24,8 +24,9 @@ public class ThresholdRecalibrator : IThresholdRecalibrator
         double defaultValue = GetDefaultThreshold(patternType);
 
         double currentVal = existingThresholds.TryGetValue(key, out var val) ? val : defaultValue;
-        // Bump by 15% (rounded up to nearest integer or 0.5)
-        double newVal = Math.Ceiling(currentVal * 1.15);
+        double maxVal = defaultValue * 4.0;
+        // Bump by 15% (rounded up to nearest integer) within bounded range
+        double newVal = Math.Min(maxVal, Math.Ceiling(currentVal * 1.15));
 
         // Store feedback
         var feedback = new PatternFeedback

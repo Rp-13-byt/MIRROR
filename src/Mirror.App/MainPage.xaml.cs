@@ -21,6 +21,13 @@ public sealed partial class MainPage : Page
     private void MainPage_Loaded(object sender, RoutedEventArgs e)
     {
         TxtHardwareBadge.Text = _viewModel.HardwareAccelerationName;
+        _viewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.HardwareAccelerationName))
+            {
+                TxtHardwareBadge.Text = _viewModel.HardwareAccelerationName;
+            }
+        };
         ToggleDemoSwitch.IsOn = _viewModel.IsDemoMode;
         UpdateDemoBadge();
 

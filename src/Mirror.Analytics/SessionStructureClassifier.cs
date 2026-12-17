@@ -16,7 +16,7 @@ public enum SessionStructureType
 public record ClassifiedSessionBlock
 {
     public SessionStructureType StructureType { get; init; }
-    public string Title { get; init; } = string.Empty;
+    public string ClassificationLabel { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public SessionFingerprint Fingerprint { get; init; } = null!;
     public DateTime StartUtc { get; init; }
@@ -67,12 +67,12 @@ public class SessionStructureClassifier
             activeRatio,
             dominantCategory);
 
-        var (type, title, description) = DetermineStructure(fingerprint, durationMinutes);
+        var (type, label, description) = DetermineStructure(fingerprint, durationMinutes);
 
         return new ClassifiedSessionBlock
         {
             StructureType = type,
-            Title = title,
+            ClassificationLabel = label,
             Description = description,
             Fingerprint = fingerprint,
             StartUtc = startUtc,

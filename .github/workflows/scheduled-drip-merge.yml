@@ -57,6 +57,7 @@ jobs:
             fi
             echo "Landing commit $NEXT_SHA ($(git log -1 --format=%s "$NEXT_SHA"))"
             git cherry-pick --keep-redundant-commits -X theirs "$NEXT_SHA"
+            git commit --amend --no-edit --date="$(date -u -R)" --author="Rp-13-byt <rajenpatel1902@gmail.com>"
             LANDED=$((LANDED + 1))
           done
           echo "Landed $LANDED commit(s)."

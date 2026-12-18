@@ -459,6 +459,52 @@ public class MirrorRepository : IMirrorRepository
         return rowsDeleted;
     }
 
+    public async Task<long> DeleteActivityRangeAsync(DateTimeOffset startInclusive, DateTimeOffset endExclusive, CancellationToken ct = default)
+    {
+        if (endExclusive <= startInclusive) return 0;
+
+        using var conn = _connectionFactory.CreateConnection();
+        using var tx = conn.BeginTransaction();
+
+        string startUtc = startInclusive.UtcDateTime.ToString("o");
+        string endUtc = endExclusive.UtcDateTime.ToString("o");
+        string startLocalDate = startInclusive.ToLocalTime().ToString("yyyy-MM-dd");
+        string endLocalDate = endExclusive.AddTicks(-1).ToLocalTime().ToString("yyyy-MM-dd");
+
+        long rowsDeleted = 0;
+
+        (string sql, bool useDates)[] statements =
+        {
+            ("DELETE FROM activity_sessions WHERE start_utc >= @start AND start_utc < @end;", false),
+            ("DELETE FROM idle_periods WHERE start_utc >= @start AND start_utc < @end;", false),
+            ("DELETE FROM app_switch_events WHERE timestamp_utc >= @start AND timestamp_utc < @end;", false),
+            ("DELETE FROM pattern_events WHERE detected_utc >= @start AND detected_utc < @end;", false),
+            ("DELETE FROM flow_state_sessions WHERE start_utc >= @start AND start_utc < @end;", false),
+            ("DELETE FROM focus_sessions WHERE start_utc >= @start AND start_utc < @end;", false),
+            ("DELETE FROM daily_metrics WHERE date_local >= @start AND date_local <= @end;", true)
+        };
+
+        foreach (var (sql, useDates) in statements)
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.Transaction = tx;
+            cmd.CommandText = sql;
+            cmd.Parameters.AddWithValue("@start", useDates ? startLocalDate : startUtc);
+            cmd.Parameters.AddWithValue("@end", useDates ? endLocalDate : endUtc);
+            rowsDeleted += await cmd.ExecuteNonQueryAsync(ct);
+        }
+
+        tx.Commit();
+
+        using (var chkCmd = conn.CreateCommand())
+        {
+            chkCmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            try { await chkCmd.ExecuteNonQueryAsync(ct); } catch { /* best effort */ }
+        }
+
+        return rowsDeleted;
+    }
+
     public async Task PurgeAllDataAsync(CancellationToken ct = default)
     {
         using var conn = _connectionFactory.CreateConnection();
@@ -476,6 +522,14 @@ public class MirrorRepository : IMirrorRepository
                 DELETE FROM flow_state_sessions;
                 DELETE FROM adaptive_baselines;
                 DELETE FROM pattern_feedback;
+                DELETE FROM recalibrated_thresholds;
+                DELETE FROM focus_sessions;
+                DELETE FROM app_context_mappings;
+                DELETE FROM app_category_overrides;
+                DELETE FROM pattern_preferences;
+                DELETE FROM user_contexts;
+                DELETE FROM settings;
+                UPDATE crash_state SET last_heartbeat_utc = datetime('now'), is_clean_shutdown = 1 WHERE id = 1;
             ";
             await cmd.ExecuteNonQueryAsync(ct);
         }
@@ -486,6 +540,12 @@ public class MirrorRepository : IMirrorRepository
         {
             vacCmd.CommandText = "VACUUM;";
             await vacCmd.ExecuteNonQueryAsync(ct);
+        }
+
+        using (var chkCmd = conn.CreateCommand())
+        {
+            chkCmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE);";
+            try { await chkCmd.ExecuteNonQueryAsync(ct); } catch { /* best effort */ }
         }
     }
 

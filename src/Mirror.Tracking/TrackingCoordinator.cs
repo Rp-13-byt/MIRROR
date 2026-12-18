@@ -17,7 +17,9 @@ public class TrackingCoordinator : ITrackingCoordinator, IAsyncDisposable
     private readonly IPatternFusionEngine? _fusionEngine;
     private readonly IInferenceBackendManager? _inferenceBackend;
     private readonly IFeatureExtractor? _featureExtractor;
+    private readonly IBaselineAnalyzer? _baselineAnalyzer;
     private readonly ILogger<TrackingCoordinator>? _logger;
+    private readonly Func<DateTime> _utcNow;
 
     private readonly Timer _idlePollingTimer;
     private readonly object _stateLock = new();
@@ -120,7 +122,9 @@ public class TrackingCoordinator : ITrackingCoordinator, IAsyncDisposable
         IPatternFusionEngine? fusionEngine = null,
         IInferenceBackendManager? inferenceBackend = null,
         IFeatureExtractor? featureExtractor = null,
-        ILogger<TrackingCoordinator>? logger = null)
+        ILogger<TrackingCoordinator>? logger = null,
+        IBaselineAnalyzer? baselineAnalyzer = null,
+        Func<DateTime>? utcNowProvider = null)
     {
         _monitor = monitor;
         _identityResolver = identityResolver;
@@ -133,6 +137,8 @@ public class TrackingCoordinator : ITrackingCoordinator, IAsyncDisposable
         _inferenceBackend = inferenceBackend;
         _featureExtractor = featureExtractor;
         _logger = logger;
+        _baselineAnalyzer = baselineAnalyzer;
+        _utcNow = utcNowProvider ?? (() => DateTime.UtcNow);
 
         _monitor.ForegroundChanged += OnForegroundChanged;
         _sessionBuilder.SessionCompleted += OnSessionCompleted;
@@ -203,7 +209,8 @@ public class TrackingCoordinator : ITrackingCoordinator, IAsyncDisposable
 
     private void OnForegroundChanged(object? sender, ForegroundWindowInfo info)
     {
-        if (CurrentState != TrackingState.Running) return;
+        TrackingState state = CurrentState;
+        if (state != TrackingState.Running && state != TrackingState.Idle) return;
 
         // Route through Privacy Enforcement Gate if available, or fallback to identity resolver
         CanonicalActivityEvent? canonical = null;
@@ -264,13 +271,21 @@ public class TrackingCoordinator : ITrackingCoordinator, IAsyncDisposable
 
     private void CheckIdleState(object? state)
     {
-        if (CurrentState != TrackingState.Running) return;
+        EvaluateIdleStateNow(_utcNow());
+    }
+
+    public void EvaluateIdleStateNow(DateTime utcNow)
+    {
+        TrackingState stateSnapshot = CurrentState;
+        if (stateSnapshot != TrackingState.Running && stateSnapshot != TrackingState.Idle) return;
 
         bool isIdle = _idleDetector.IsIdle(_idleThreshold);
-        _sessionBuilder.OnUserIdleStateChanged(isIdle, DateTime.UtcNow);
+        _sessionBuilder.OnUserIdleStateChanged(isIdle, utcNow);
 
         lock (_stateLock)
         {
+            if (_pauseUntilUtc.HasValue && utcNow < _pauseUntilUtc.Value) return;
+
             if (isIdle && _currentState == TrackingState.Running)
             {
                 CurrentState = TrackingState.Idle;
@@ -307,8 +322,14 @@ public class TrackingCoordinator : ITrackingCoordinator, IAsyncDisposable
             var recentSessions = await _repository.GetRecentSessionsAsync(TimeSpan.FromHours(1));
             var recentSwitches = await _repository.GetRecentSwitchesAsync(TimeSpan.FromHours(1));
             var settings = await _repository.LoadSettingsAsync();
+            var recalibrated = await _repository.GetRecalibratedThresholdsAsync();
+            UserBaseline? baseline = null;
+            if (_baselineAnalyzer != null)
+            {
+                try { baseline = await _baselineAnalyzer.ComputeBaselineAsync(14); } catch { /* fallback to null */ }
+            }
 
-            var detected = _patternDetector!.EvaluateRules(recentSessions, recentSwitches, settings, null, evalTimeUtc);
+            var detected = _patternDetector!.EvaluateRules(recentSessions, recentSwitches, settings, baseline, evalTimeUtc, recalibrated);
             foreach (var rulePattern in detected)
             {
                 PatternEvent finalPattern = rulePattern;

@@ -14,8 +14,9 @@ public class InferenceBackendManager : IInferenceBackendManager
     private readonly object _lock = new();
 
     public InferenceBackendKind ActiveBackendKind => _activeBackend?.Kind ?? InferenceBackendKind.Cpu;
-    public string ActiveBackendName => _activeBackend?.Name ?? "None";
+    public string ActiveBackendName => _activeBackend?.Name ?? "Initializing...";
     public bool IsInitialized => _activeBackend != null && _activeBackend.IsAvailable;
+    public event EventHandler? InitializationCompleted;
     public string? FallbackReason { get; private set; }
     public double WarmupLatencyMs { get; private set; }
     public double SteadyStateP50Ms { get; private set; }
@@ -65,10 +66,11 @@ public class InferenceBackendManager : IInferenceBackendManager
             _activeBackend = qnn;
             WarmupLatencyMs = sw.Elapsed.TotalMilliseconds;
             FallbackReason = null;
+            InitializationCompleted?.Invoke(this, EventArgs.Empty);
             return;
         }
 
-        FallbackReason = "Snapdragon QNN execution provider unavailable; falling back to DirectML.";
+        string qnnDetail = string.IsNullOrWhiteSpace(qnn.LastError) ? "unavailable" : qnn.LastError;
 
         // 2. Try DirectML with FP32 model
         var dml = new DirectMlInferenceBackend();
@@ -82,10 +84,13 @@ public class InferenceBackendManager : IInferenceBackendManager
         {
             _activeBackend = dml;
             WarmupLatencyMs = sw.Elapsed.TotalMilliseconds;
+            FallbackReason = $"QNN unavailable ({qnnDetail}); running on DirectML GPU.";
+            InitializationCompleted?.Invoke(this, EventArgs.Empty);
             return;
         }
 
-        FallbackReason = "DirectML execution provider unavailable; falling back to portable CPU execution provider.";
+        string dmlDetail = string.IsNullOrWhiteSpace(dml.LastError) ? "unavailable" : dml.LastError;
+        FallbackReason = $"QNN unavailable ({qnnDetail}); DirectML unavailable ({dmlDetail}); running on CPU fallback.";
 
         // 3. Fallback to CPU
         var cpu = new CpuInferenceBackend();
@@ -99,10 +104,12 @@ public class InferenceBackendManager : IInferenceBackendManager
         {
             _activeBackend = cpu;
             WarmupLatencyMs = sw.Elapsed.TotalMilliseconds;
+            InitializationCompleted?.Invoke(this, EventArgs.Empty);
             return;
         }
 
         FallbackReason = "No supported ONNX Runtime execution provider could be initialized.";
+        InitializationCompleted?.Invoke(this, EventArgs.Empty);
     }
 
     public async Task<InferenceResult> PredictAsync(FeatureSequence sequence, CancellationToken ct = default)

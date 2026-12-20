@@ -13,6 +13,7 @@ public class QnnInferenceBackend : IInferenceBackend
     public InferenceBackendKind Kind => InferenceBackendKind.Qnn;
     public bool IsAvailable { get; private set; }
     public bool DisableCpuFallback { get; set; } = false;
+    public string? LastError { get; private set; }
 
     public Task<bool> InitializeAsync(string modelPath, CancellationToken ct = default)
     {
@@ -20,16 +21,17 @@ public class QnnInferenceBackend : IInferenceBackend
         {
             if (!File.Exists(modelPath))
             {
+                LastError = $"Model file not found: {modelPath}";
                 IsAvailable = false;
                 return Task.FromResult(false);
             }
 
             var options = new SessionOptions();
 
-            // Configure Qualcomm Neural Network (QNN) Execution Provider
+            // Configure Qualcomm Neural Network (QNN) Execution Provider (provider name is "QNN")
             var qnnOptions = new Dictionary<string, string>
             {
-                { "backend_path", "QnnHtp.dll" }, // Qualcomm Hexagon Tensor Processor (NPU)
+                { "backend_path", "QnnHtp.dll" },
                 { "htp_performance_mode", "burst" },
                 { "htp_graph_finalization_optimization_mode", "3" }
             };
@@ -39,7 +41,7 @@ public class QnnInferenceBackend : IInferenceBackend
                 qnnOptions["enable_cpu_fallback"] = "0";
             }
 
-            options.AppendExecutionProvider("QnnExecutionProvider", qnnOptions);
+            options.AppendExecutionProvider("QNN", qnnOptions);
 
             _session = new InferenceSession(modelPath, options);
 
@@ -53,13 +55,13 @@ public class QnnInferenceBackend : IInferenceBackend
             using var results = _session.Run(inputs);
             var output = results.First().AsTensor<float>();
 
-            // If execution succeeded without exception, provider is verified active
             IsAvailable = output != null && output.Length == 5;
+            LastError = IsAvailable ? null : "QNN warm-up output length mismatch.";
             return Task.FromResult(IsAvailable);
         }
-        catch
+        catch (Exception ex)
         {
-            // QNN not available on this platform/architecture
+            LastError = ex.Message;
             _session?.Dispose();
             _session = null;
             IsAvailable = false;

@@ -19,48 +19,42 @@ public static class CopilotPromptBuilder
         var sb = new StringBuilder();
         sb.AppendLine(SystemPrompt);
         sb.AppendLine();
+        sb.AppendLine($"Resolved Intent: {context.ResolvedIntent}");
         sb.AppendLine("<LOCAL_FACTS>");
         sb.AppendLine($"Date/Range: {context.DateOrRangeLabel}");
-        sb.AppendLine($"Active Screen Time: {context.ActiveHours:F1} hours");
-        sb.AppendLine($"Idle Time: {context.IdleHours:F1} hours");
-        sb.AppendLine($"Application Switches: {context.SwitchCount}");
-        sb.AppendLine($"Session Count: {context.SessionCount}");
-        sb.AppendLine($"Unique Applications: {context.UniqueAppCount}");
-        sb.AppendLine($"Peak Activity Period: {context.PeakRhythmPeriod}");
-        sb.AppendLine($"Late Night Activity: {context.LateNightHours:F1} hours");
-        sb.AppendLine($"Longest Single Session: {context.LongestSessionAppName} ({context.LongestSessionMinutes:F0} minutes)");
-        sb.AppendLine($"Baseline Comparison: {context.BaselineComparison}");
-
-        if (context.TopApps.Count > 0)
+        if (context.StructuredFacts.Count > 0)
         {
-            sb.Append("Top Applications: ");
-            sb.AppendLine(string.Join(", ", context.TopApps.Select(a => $"{a.DisplayName} ({a.ActiveMinutes:F0}m, {a.PercentageOfTotal:F0}%)")));
-        }
-
-        if (context.TopCategories.Count > 0)
-        {
-            sb.Append("Top Categories: ");
-            sb.AppendLine(string.Join(", ", context.TopCategories.Select(c => $"{c.CategoryName} ({c.ActiveMinutes:F0}m, {c.PercentageOfTotal:F0}%)")));
-        }
-
-        if (context.DetectedPatterns.Count > 0)
-        {
-            sb.Append("Detected Patterns: ");
-            sb.AppendLine(string.Join(", ", context.DetectedPatterns));
+            foreach (var fact in context.StructuredFacts)
+            {
+                string val = fact.NumericValue.HasValue
+                    ? $"{fact.NumericValue.Value} {fact.Unit}".Trim()
+                    : (fact.TextValue ?? string.Empty);
+                string entity = string.IsNullOrEmpty(fact.Entity) ? string.Empty : $" ({fact.Entity})";
+                sb.AppendLine($"[{fact.FactId}] {fact.MetricType}{entity}: {val}");
+            }
         }
         else
         {
-            sb.AppendLine("Detected Patterns: None");
+            sb.AppendLine($"Active Screen Time: {context.ActiveHours:F1} hours");
+            sb.AppendLine($"Application Switches: {context.SwitchCount}");
+            sb.AppendLine($"Session Count: {context.SessionCount}");
         }
-
         sb.AppendLine("</LOCAL_FACTS>");
         sb.AppendLine();
         sb.AppendLine("<USER_QUERY>");
         sb.AppendLine(userQuery.Trim());
         sb.AppendLine("</USER_QUERY>");
         sb.AppendLine();
-        sb.AppendLine("ASSISTANT RESPONSE:");
+        sb.Append("ASSISTANT RESPONSE:");
 
         return sb.ToString();
+    }
+
+    public static string BuildQwenChatPrompt(string userQuery, MirrorCopilotContext context)
+    {
+        string basePrompt = BuildPrompt(userQuery, context);
+        int userIdx = basePrompt.IndexOf("<USER_QUERY>", StringComparison.Ordinal);
+        string sysPart = userIdx > 0 ? basePrompt[..userIdx].TrimEnd() : basePrompt;
+        return $"<|im_start|>system\n{sysPart}\n<|im_end|>\n<|im_start|>user\n{userQuery.Trim()}\n<|im_end|>\n<|im_start|>assistant\n";
     }
 }

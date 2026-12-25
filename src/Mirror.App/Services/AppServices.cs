@@ -26,10 +26,14 @@ public static class AppServices
         string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         string mirrorDir = Path.Combine(localApp, "Mirror");
         Directory.CreateDirectory(mirrorDir);
-        string dbPath = Path.Combine(mirrorDir, "mirror.db");
+        string dbPath = ResolveDatabasePath(Path.Combine(mirrorDir, "mirror.db"));
 
-        // Persistence
-        services.AddSingleton<ISqliteConnectionFactory>(new SqliteConnectionFactory(dbPath));
+        // Persistence: use SQLCipher + DPAPI key protection for all newly created databases.
+        // Preserve existing plaintext databases untouched until explicit migration is approved.
+        ISqliteConnectionFactory connectionFactory = DatabaseKeyManager.IsPlaintextSqliteFile(dbPath)
+            ? new SqliteConnectionFactory(dbPath)
+            : SqliteConnectionFactory.CreateEncrypted(dbPath);
+        services.AddSingleton<ISqliteConnectionFactory>(connectionFactory);
         services.AddSingleton<DatabaseMigrator>();
         services.AddSingleton<IMirrorRepository, MirrorRepository>();
         services.AddSingleton<IExportService, ExportService>();
@@ -99,10 +103,14 @@ public static class AppServices
 
         // Initialize inference backends
         var inference = _serviceProvider.GetRequiredService<IInferenceBackendManager>();
-        string modelsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Models");
+        string modelsPath = Path.Combine(AppContext.BaseDirectory, "Models");
         if (!Directory.Exists(modelsPath))
         {
-            modelsPath = @"D:\MIRROR\ml\models";
+            string candidate = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "ml", "models"));
+            if (Directory.Exists(candidate))
+            {
+                modelsPath = candidate;
+            }
         }
         // Initialize inference backends in background so UI thread is never blocked
         _ = Task.Run(async () =>
@@ -113,8 +121,25 @@ public static class AppServices
             }
             catch
             {
-                // Graceful fallback to CPU managed by InferenceBackendManager
+                // Graceful fallback managed by InferenceBackendManager
             }
         });
+    }
+
+    private static string ResolveDatabasePath(string defaultPath)
+    {
+        var args = Environment.GetCommandLineArgs();
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--db-path", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(args[i + 1]))
+            {
+                string customPath = Path.GetFullPath(args[i + 1]);
+                string? dir = Path.GetDirectoryName(customPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                return customPath;
+            }
+        }
+        return defaultPath;
     }
 }

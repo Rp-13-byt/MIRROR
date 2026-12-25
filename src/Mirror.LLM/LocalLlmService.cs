@@ -31,10 +31,10 @@ public class LocalLlmService : ILocalLlmService
         // 2. Build full contextual RAG prompt
         string prompt = PromptBuilder.BuildRagPrompt(patternEvent, sessions, switches, baseline);
 
-        // 3. Inference / Synthesizer
-        // If an on-device ONNX / SLM model file is available, we would invoke it here.
-        // As a resilient edge architecture, we provide a deterministic, accurate local explanation
-        // strictly grounded in the retrieved 4-hour timeline.
+        // 3. Deterministic local explanation grounded in the retrieved 4-hour timeline.
+        // Note: `prompt` is constructed for future local SLM runtime integration; this service
+        // currently executes a deterministic template engine and labels its output truthfully.
+        _ = prompt;
         string explanation = GenerateLocalExplanation(patternEvent, sessions, switches, baseline);
 
         return explanation;

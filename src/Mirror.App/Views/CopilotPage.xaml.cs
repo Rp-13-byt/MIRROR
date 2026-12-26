@@ -42,10 +42,14 @@ public sealed partial class CopilotPage : Page
 
     private async void OnQuickChipClicked(object sender, RoutedEventArgs e)
     {
-        if (sender is Button btn && btn.Content is string query)
+        if (sender is Button btn)
         {
-            await ViewModel.QuickAskCommand.ExecuteAsync(query);
-            ScrollToBottom();
+            string? param = btn.Tag as string ?? btn.Content as string;
+            if (!string.IsNullOrWhiteSpace(param))
+            {
+                await ViewModel.QuickAskCommand.ExecuteAsync(param);
+                ScrollToBottom();
+            }
         }
     }
 

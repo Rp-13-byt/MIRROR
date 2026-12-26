@@ -12,9 +12,10 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IDemoDataService _demoDataService;
     private readonly ITrackingCoordinator _trackingCoordinator;
     private readonly IInferenceBackendManager _inferenceManager;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue? _dispatcherQueue;
 
     [ObservableProperty]
-    private string _hardwareAccelerationName = "Snapdragon NPU / QNN (Hexagon)";
+    private string _hardwareAccelerationName = "Initializing ONNX...";
 
     [ObservableProperty]
     private bool _isNpuAccelerated = true;
@@ -38,6 +39,14 @@ public sealed partial class MainViewModel : ObservableObject
         _inferenceManager = inferenceManager;
 
         _isDemoMode = _demoDataService.IsDemoModeActive;
+        _dispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
+        _inferenceManager.InitializationCompleted += (_, _) =>
+        {
+            if (_dispatcherQueue != null && !_dispatcherQueue.HasThreadAccess)
+                _dispatcherQueue.TryEnqueue(RefreshHardwareStatus);
+            else
+                RefreshHardwareStatus();
+        };
         RefreshHardwareStatus();
     }
 

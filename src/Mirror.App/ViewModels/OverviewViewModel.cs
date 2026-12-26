@@ -253,6 +253,18 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
 
     private void OnForegroundAppChanged(object? sender, AppIdentity? identity)
     {
+        if (_dispatcherQueue != null && !_dispatcherQueue.HasThreadAccess)
+        {
+            _dispatcherQueue.TryEnqueue(() => HandleForegroundAppChangedOnUiThread(identity));
+        }
+        else
+        {
+            HandleForegroundAppChangedOnUiThread(identity);
+        }
+    }
+
+    private void HandleForegroundAppChangedOnUiThread(AppIdentity? identity)
+    {
         if (IsFocusSessionActive)
         {
             FocusSessionSwitches++;
@@ -261,7 +273,7 @@ public sealed partial class OverviewViewModel : ObservableObject, IDisposable
                 _focusAppsUsed.Add(identity.AppKey);
             }
         }
-        _dispatcherQueue?.TryEnqueue(LoadData);
+        LoadData();
     }
 
     [RelayCommand]

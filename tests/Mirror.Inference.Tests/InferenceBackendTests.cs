@@ -106,4 +106,28 @@ public class InferenceBackendTests
         await manager.DisposeAsync();
         Assert.False(manager.IsInitialized);
     }
+
+    [Fact]
+    public async Task DirectMlInferenceBackend_InitializesAndPredictsOnWindowsGpu_OrReportsErrorTruthfully()
+    {
+        var dml = new DirectMlInferenceBackend();
+        bool ok = await dml.InitializeAsync(_fp32ModelPath);
+
+        if (ok)
+        {
+            Assert.True(dml.IsAvailable);
+            Assert.Null(dml.LastError);
+            var seq = new FeatureSequence();
+            var res = await dml.PredictAsync(seq);
+            Assert.Equal(InferenceBackendKind.DirectMl, res.BackendUsed);
+            Assert.Equal(5, res.ClassProbabilities.Length);
+        }
+        else
+        {
+            Assert.False(dml.IsAvailable);
+            Assert.False(string.IsNullOrWhiteSpace(dml.LastError));
+        }
+
+        await dml.DisposeAsync();
+    }
 }

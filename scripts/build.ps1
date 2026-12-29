@@ -21,7 +21,8 @@ Write-Host "====================================================" -ForegroundCol
 Write-Host "  BUILDING MIRROR SOLUTION ($Configuration)" -ForegroundColor Cyan
 Write-Host "====================================================" -ForegroundColor Cyan
 
-$solutionPath = "D:\MIRROR\Mirror.sln"
+$rootDir = Split-Path -Parent $PSScriptRoot
+$solutionPath = Join-Path $rootDir "Mirror.sln"
 
 if ($Clean) {
     Write-Host "[INFO] Cleaning previous build artifacts..." -ForegroundColor Yellow

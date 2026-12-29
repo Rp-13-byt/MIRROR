@@ -5,9 +5,10 @@
 [CmdletBinding()]
 param()
 
-$appExe = "D:\MIRROR\src\Mirror.App\bin\Debug\net8.0-windows10.0.19041.0\win-x64\Mirror.App.exe"
+$rootDir = Split-Path -Parent $PSScriptRoot
+$appExe = Join-Path $rootDir "src\Mirror.App\bin\Debug\net8.0-windows10.0.19041.0\win-x64\Mirror.App.exe"
 if (-not (Test-Path $appExe)) {
-    $appExe = "D:\MIRROR\src\Mirror.App\bin\x64\Debug\net8.0-windows10.0.19041.0\win-x64\Mirror.App.exe"
+    $appExe = Join-Path $rootDir "src\Mirror.App\bin\x64\Debug\net8.0-windows10.0.19041.0\win-x64\Mirror.App.exe"
 }
 
 if (Test-Path "D:\dotnet") {

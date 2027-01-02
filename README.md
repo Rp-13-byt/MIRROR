@@ -1,3 +1,23 @@
+> [!IMPORTANT]
+> **Post-Audit Status (Branch `fix/mirror-audit-remediation`):**
+> The table below reflects the **verified current implementation** after the independent technical audit and remediation. Original hackathon submission documents in `submission/` are preserved as historical artifacts; see [audit/remediation/19_DOCUMENTATION_ERRATA.md](audit/remediation/19_DOCUMENTATION_ERRATA.md) for corrections to earlier overstated claims.
+>
+> | Feature | Implemented | Runtime Verified | Hardware Verified | Notes |
+> | :--- | :--- | :--- | :--- | :--- |
+> | Win32 foreground tracking (`SetWinEventHook` / `GetLastInputInfo`) | Yes | Yes (unit/integration) | N/A | Zero titles, URLs, keystrokes, or clipboard; idle recovery (`BUG-008`) fixed |
+> | Local SQLite WAL + SQLCipher AES-256 (DPAPI-protected key) | Yes | Yes (isolated synthetic DB) | N/A | All newly created DBs encrypted; existing plaintext `mirror.db` left untouched pending explicit migration |
+> | Date-range deletion & full privacy purge | Yes | Yes (isolated tests) | N/A | Fixed inverted `DeleteTodayDataAsync` (`BUG-007`) and complete `PurgeAllDataAsync` (`BUG-009`) |
+> | Adaptive baseline (14d median+2σ, Day 7 gate) & +15% recalibration | Yes | Yes (integration tests) | N/A | `ThresholdRecalibrator` now feeds `PatternDetector.EvaluateRules` (`BUG-010`) |
+> | Behavioral 1D-CNN ONNX (`[1, 60, 10] -> [1, 5]`, FP32 + INT8 QDQ) | Yes | Yes (ORT CPU) | CPU verified | 20.8 KB FP32 / 13.9 KB QDQ (7 Q + 15 DQ nodes); trained on **synthetic data only** |
+> | DirectML GPU Execution Provider (`win-x64`) | Yes | Testing on host GPU | Pending verification log | `Microsoft.ML.OnnxRuntime.DirectML 1.20.1`, `AppendExecutionProvider_DML(0)` |
+> | Qualcomm QNN / Hexagon NPU EP (`win-arm64`) | Wired | Pending ARM64 build | **No (x64 host)** | Conditional `Microsoft.ML.OnnxRuntime.QNN 1.20.1`, EP `"QNN"`; requires Snapdragon PC |
+> | Qualcomm AI Hub scripts (`ml/qualcomm/*.py`) | Yes | Blocked by API token | **No** | Real `qai_hub` SDK scripts added (`discover_devices.py`, `compile_behavior_model.py`, `profile_behavior_model.py`) |
+> | Ask Mirror Q&A & Grounding | Yes (deterministic) | Yes (unit tests) | N/A | **No local LLM weights bundled**; `AiHubModelRuntime` reports `DeterministicFallback` truthfully (stub delay removed); metric-binding check added to `CopilotFactChecker` |
+> | `.mirrorwallet` AES-256-GCM backup | Yes | Yes (tests) | N/A | PBKDF2-HMAC-SHA256 (100,000 iterations) |
+> | Weekly PDF (QuestPDF) & Voice (`System.Speech`) | Yes | Yes (tests / host voices) | N/A | 100% offline |
+
+---
+
 # Mirror 🪞
 
 > **A Privacy-First, Entirely Local Digital Wellbeing Companion for Windows 11**  
